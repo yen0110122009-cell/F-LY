@@ -71,7 +71,7 @@ body.dm #reviewArea{background:#140E10}
 #rvRate button{flex:1;max-width:180px;height:56px;padding:0;font-size:26px}
 #flash.dragging{opacity:.85;position:relative;z-index:5;cursor:grabbing;animation:none}
 @media(max-height:520px){#rvTop #honey{display:none!important}#rvStage{gap:6px}#rvStage #flash{min-height:0}#rvTools button{height:38px;min-width:38px}#rvRate button{height:42px}}
-#rvTop .pill{font-size:1.2rem;font-weight:800;padding:7px 16px}#syncBox{margin-bottom:14px}</style></head>
+#rvTop .pill{font-size:1.2rem;font-weight:800;padding:7px 16px}#syncBox{margin-bottom:14px}#askDlg{width:min(90vw,420px);border:2px solid var(--line);border-radius:16px;padding:18px;background:#fff;color:#3A3030;white-space:pre-line}body.dm #askDlg{background:#261B1D;color:#F4EBE8}#askDlg::backdrop{background:#000a}#askDlg .row{justify-content:center}</style></head>
 <body>
 <header><h1>🔥🐝 FLASSCARD CỦA ONG — VẬT LÝ</h1></header>
 <main>
@@ -238,10 +238,13 @@ function renderManage(){const id=$('manageLesson').value||selectedLessonId;const
 function branchName(b){return b==='remember'?'Nhớ':b==='forget'?'Không nhớ':'Mới';}
 function editCard(id){openEditor(id,()=>renderAll());}
 function toggleHidden(id){const next=structuredClone(data),c=next.cards.find(x=>x.id===id);if(!c)return;c.hidden=!c.hidden;try{persist(next);renderAll();showToast(c.hidden?'Đã ẩn thẻ.':'Đã hiện lại thẻ.');}catch(e){showToast(e.message);}}
-function deleteCard(id){const c=data.cards.find(x=>x.id===id);if(!c)return;if(!confirm(`Bạn có chắc muốn xóa thẻ này?\n\n${plain(c.question)}\n\nID: ${c.id}\nLịch sử và tiến trình SRS của riêng thẻ này sẽ bị xóa khỏi dữ liệu hoạt động.`))return;const next=structuredClone(data);next.cards=next.cards.filter(x=>x.id!==id);try{persist(next);if(session)session.queue=session.queue.filter(x=>x!==id);renderAll();showToast('Đã xóa thẻ sau khi xác nhận.');}catch(e){showToast(e.message);}}
+function ask(msg){return new Promise(ok=>{let d=$('askDlg');if(!d){d=document.createElement('dialog');d.id='askDlg';document.body.appendChild(d);}if(d.open)return ok(false);
+d.innerHTML='<p></p><div class="row"><button type="button" class="primary" id="askYes">Đồng ý</button><button type="button" id="askNo">Hủy</button></div>';d.firstChild.textContent=msg;
+let r=false;$('askYes').onclick=()=>{r=true;d.close();};$('askNo').onclick=()=>d.close();d.onclose=()=>ok(r);d.showModal();$('askNo').focus();});}
+async function deleteCard(id){const c=data.cards.find(x=>x.id===id);if(!c)return;if(!await ask(`Bạn có chắc muốn xóa thẻ này?\n\n${plain(c.question)}\n\nID: ${c.id}\nLịch sử và tiến trình SRS của riêng thẻ này sẽ bị xóa khỏi dữ liệu hoạt động.`))return;const next=structuredClone(data);next.cards=next.cards.filter(x=>x.id!==id);try{persist(next);if(session)session.queue=session.queue.filter(x=>x!==id);renderAll();showToast('Đã xóa thẻ sau khi xác nhận.');}catch(e){showToast(e.message);}}
 function editCurrentCard(){const c=currentCard();if(!c)return;openEditor(c.id,()=>{renderCurrent();renderManage();});}
-function hideCurrentCard(){if(!session||session.ended)return;const c=currentCard();if(!c)return;if(!confirm('Ẩn thẻ này khỏi các lượt ôn sau? Tiến trình SRS sẽ được giữ lại.'))return;const next=structuredClone(data),n=next.cards.find(x=>x.id===c.id);if(!n)return;n.hidden=true;try{persist(next);session.queue.splice(session.index,1);renderManage();if(session.index>=session.queue.length)endSession(true);else renderCurrent();showToast('Đã ẩn thẻ; tiến trình SRS được giữ lại.');}catch(e){showToast(e.message);}}
-function deleteCurrentCard(){if(!session||session.ended)return;const c=currentCard();if(!c)return;if(!confirm('Xóa vĩnh viễn thẻ này cùng lịch sử SRS của riêng thẻ đó? Hãy chắc chắn vì thao tác này không thể hoàn tác nếu chưa sao lưu.'))return;const next=structuredClone(data);next.cards=next.cards.filter(x=>x.id!==c.id);try{persist(next);session.queue.splice(session.index,1);renderManage();if(session.index>=session.queue.length)endSession(true);else renderCurrent();showToast('Đã xóa thẻ.');}catch(e){showToast(e.message);}}
+async function hideCurrentCard(){if(!session||session.ended)return;const c=currentCard();if(!c)return;if(!await ask('Ẩn thẻ này khỏi các lượt ôn sau? Tiến trình SRS sẽ được giữ lại.'))return;const next=structuredClone(data),n=next.cards.find(x=>x.id===c.id);if(!n)return;n.hidden=true;try{persist(next);session.queue.splice(session.index,1);renderManage();if(session.index>=session.queue.length)endSession(true);else renderCurrent();showToast('Đã ẩn thẻ; tiến trình SRS được giữ lại.');}catch(e){showToast(e.message);}}
+async function deleteCurrentCard(){if(!session||session.ended)return;const c=currentCard();if(!c)return;if(!await ask('Xóa vĩnh viễn thẻ này cùng lịch sử SRS của riêng thẻ đó? Hãy chắc chắn vì thao tác này không thể hoàn tác nếu chưa sao lưu.'))return;const next=structuredClone(data);next.cards=next.cards.filter(x=>x.id!==c.id);try{persist(next);session.queue.splice(session.index,1);renderManage();if(session.index>=session.queue.length)endSession(true);else renderCurrent();showToast('Đã xóa thẻ.');}catch(e){showToast(e.message);}}
 function startReview(){const l=lesson();if(!l){showToast('Hãy tạo bài học trước.');return;}switchTab('learn');$('reviewTitle').textContent=l.name;$('reviewArea').classList.remove('hidden');$('reviewEmpty').classList.add('hidden');const mode=$('reviewMode').value,nowTime=+now();let cs=cardsFor(l.id).filter(c=>!c.hidden);if(mode==='forget'||mode==='remember')cs=quickCards(mode,l.id,nowTime);if(mode==='new')cs=cs.filter(c=>c.srs.branch==='new');if(mode==='due')cs=cs.filter(c=>c.srs.branch==='new'||(c.srs.dueAt&&+new Date(c.srs.dueAt)<=nowTime));session={id:uid('session'),lessonId:l.id,startedAt:iso(now()),totalInitialCards:cs.length,queue:cs.map(c=>c.id),index:0,temp:[],ended:false,committed:false};$('summary').classList.add('hidden');$('reviewArea').classList.remove('hidden');$('reviewEmpty').classList.add('hidden');renderCurrent();if(!cs.length){$('flash').innerHTML='<div class="content">Không có thẻ phù hợp với chế độ ôn này.</div>';showToast('Không có thẻ phù hợp.');}}
 function currentCard(){if(!session||session.ended)return null;const id=session.queue[session.index];return data.cards.find(c=>c.id===id&&!c.hidden)||null;}
 let flipped=false, reviewGuard=false;
@@ -253,7 +256,7 @@ function rate(branch){if(!session||session.ended||reviewGuard)return;const c=cur
 function skip(){if(!session||session.ended)return;(session.undo=session.undo||[]).push([session.index,session.temp.length,0]);session.index++;if(session.index>=session.queue.length)endSession(true);else renderCurrent();}
 function endSession(showSummary){if(!session)return;session.ended=true;document.body.classList.remove("focus");updateTempCount();saveResume();$('reviewArea').classList.add('hidden');$('summary').classList.remove('hidden');$('reviewEmpty').classList.add('hidden');$('summaryText').textContent=`Đã ghi ${session.temp.length} lượt đánh giá tạm; còn ${session.queue.length-session.index} lượt chưa ôn. ${showSummary?'Chọn Lưu lịch SRS để áp dụng hoặc Không lưu lịch để loại bỏ toàn bộ đánh giá tạm.':'Lượt kết thúc mà không lưu; tiến trình đã lưu không bị thay đổi.'}`;$('saveSession').disabled=session.temp.length===0;$('discardSession').disabled=false;refreshSessionSchedule();summaryExtra();if(!showSummary){session.temp=[];$('saveSession').disabled=true;$('discardSession').disabled=true;}renderSrs();}
 function noSaveNow(){if(session)session.noSave=true;clearResume();if(!session||session.ended)return;session.temp=[];session.ended=true;document.body.classList.remove("focus");updateTempCount();$('reviewArea').classList.add('hidden');$('summary').classList.remove('hidden');$('summaryText').textContent='Lượt đã kết thúc ngay. Không có đánh giá tạm nào được ghi vào SRS đã lưu.';$('sessionScheduleText').value='CHƯA LƯU — lượt ôn đã kết thúc mà không lưu lịch SRS. Lịch bền vững không thay đổi.';$('saveSession').disabled=true;$('discardSession').disabled=true;renderSrs();}
-function discardSession(){if(session)session.noSave=true;clearResume();if(!session||session.committed)return;session.temp=[];$('summaryText').textContent='Đã loại bỏ đánh giá tạm. Tiến trình SRS và lịch sử đã lưu giữ nguyên.';$('saveSession').disabled=true;$('discardSession').disabled=true;session=null;updateTempCount();refreshSessionSchedule();renderSrs();showToast('Đã kết thúc mà không lưu lịch.');}
+function discardSession(){if(session)session.noSave=true;clearResume();if(!session||session.committed)return;session.temp=[];$('summaryText').textContent='Đã loại bỏ đánh giá tạm. Tiến trình SRS và lịch sử đã lưu giữ nguyên.';$('saveSession').disabled=true;$('discardSession').disabled=true;session=null;updateTempCount();refreshSessionSchedule();renderSrs();$('summary').classList.add('hidden');$('reviewEmpty').classList.remove('hidden');showToast('Đã kết thúc mà không lưu lịch.');}
 function stepAfter(card,branch){  if(branch==='forget')return 0;  const old=[0,3,9,16,30,45,60,90];  const i=card.srs.branch==='remember'?(card.srs.rule===2?SRS_STEPS:old).indexOf(Number(card.srs.step)):0;  return SRS_STEPS[Math.min(Math.max(0,i)+1,SRS_STEPS.length-1)]; }
 function reviewPlan(next){
  const cards=new Map(next.cards.map(c=>[c.id,c])), final=new Map(), anchors=new Map();
@@ -401,7 +404,7 @@ function fallbackCopy(text){const t=document.createElement('textarea');t.value=t
 function renderAll(){renderLessons();renderManage();renderSrs();renderCalendar();}
 function exportBackup(){const backup={app:'FLASSCARD CỦA ONG',backupVersion:BACKUP_VERSION,exportedAt:iso(now()),data:structuredClone(data)};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`fo-architect-backup-${localDateStr(now())}.json`;a.click();URL.revokeObjectURL(url);UP.lastBackup=Date.now();saveUP();showToast('Đã tạo bản sao lưu JSON.');}
 $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(parsed.app!=='FLASSCARD CỦA ONG'||parsed.backupVersion!==BACKUP_VERSION||!validData(parsed.data))throw new Error('Sai phiên bản hoặc cấu trúc dữ liệu; file chưa được áp dụng.');pendingRestore=parsed.data;$('restoreInfo').textContent=`Bản sao lưu hợp lệ: ${parsed.data.lessons.length} bài học, ${parsed.data.cards.length} thẻ. Xác nhận sẽ thay thế dữ liệu hiện tại.`;$('restorePreview').classList.remove('hidden');}catch(err){pendingRestore=null;$('restorePreview').classList.add('hidden');showToast('Không thể khôi phục: '+err.message);}e.target.value='';});
-$('confirmRestore').onclick=()=>{if(!pendingRestore)return;if(!confirm('Xác nhận thay thế toàn bộ dữ liệu hiện tại bằng bản sao lưu đã chọn? Hãy chắc chắn bạn đã sao lưu dữ liệu hiện tại.'))return;try{persist(structuredClone(pendingRestore));pendingRestore=null;$('restorePreview').classList.add('hidden');session=null;renderAll();showToast('Đã khôi phục dữ liệu và xác minh đọc lại thành công.');}catch(e){showToast(e.message);}};
+$('confirmRestore').onclick=async()=>{if(!pendingRestore)return;if(!await ask('Xác nhận thay thế toàn bộ dữ liệu hiện tại bằng bản sao lưu đã chọn? Hãy chắc chắn bạn đã sao lưu dữ liệu hiện tại.'))return;try{persist(structuredClone(pendingRestore));pendingRestore=null;$('restorePreview').classList.add('hidden');session=null;renderAll();showToast('Đã khôi phục dữ liệu và xác minh đọc lại thành công.');}catch(e){showToast(e.message);}};
 $('cancelRestore').onclick=()=>{pendingRestore=null;$('restorePreview').classList.add('hidden');};
 $('addLesson').onclick=()=>{const name=$('newLessonName').value.trim();if(!name){showToast('Nhập tên bài học.');return;}const next=structuredClone(data);const l={id:uid('lesson'),name,createdAt:iso(now())};next.lessons.push(l);try{persist(next);selectedLessonId=l.id;$('newLessonName').value='';renderAll();showToast('Đã tạo bài học.');}catch(e){showToast(e.message);}};
 $('addCard').onclick=()=>{const q=$('q').value.trim(),a=$('a').value.trim(),ex=$('ex').value.trim(),l=lesson();if(!l){showToast('Hãy tạo/chọn bài học trước.');return;}if(!q||!a){showToast('Câu hỏi và đáp án là bắt buộc.');return;}const next=structuredClone(data);next.cards.push({id:uid('card'),lessonId:l.id,question:q,answer:a,explanation:ex,hidden:false,srs:{branch:'new',step:0,dueAt:null,lastReviewedAt:null,history:[]}});try{persist(next);$('q').value=$('a').value=$('ex').value='';renderAll();showToast('Đã thêm thẻ mới.');}catch(e){showToast(e.message);}};
@@ -418,14 +421,14 @@ $('manageLesson').onchange=renderManage;$('showHidden').onchange=renderManage;$(
 $('quickRemember').onclick=()=>renderQuick('remember');
 $('quickForget').onclick=()=>renderQuick('forget');
 $('quickAll').onclick=()=>startQuickQueue(quickCards('all'),'Ôn toàn bộ thẻ');
-$('quickResults').addEventListener('click',e=>{
+$('quickResults').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.deleteBatch){
     const [lessonId,step,minute]=JSON.parse(b.dataset.deleteBatch), t=+now();
     const next=structuredClone(data);
     const batch=next.cards.filter(c=>c.lessonId===lessonId&&!c.hidden&&c.srs.dueAt&&+new Date(c.srs.dueAt)>t&&(c.srs.branch==='forget'?0:c.srs.step)===step&&Math.floor(+new Date(c.srs.dueAt)/60000)===minute);
     if(!batch.length){renderAll();return;}
-    if(!confirm(`Xóa lịch đợt D${step} và đặt lại ${batch.length} thẻ trong đợt này thành thẻ mới?`))return;
+    if(!await ask(`Xóa lịch đợt D${step} và đặt lại ${batch.length} thẻ trong đợt này thành thẻ mới?`))return;
     for(const c of batch)c.srs={branch:'new',step:0,dueAt:null,lastReviewedAt:null,history:[]};
     try{persist(next);renderAll();const details=[...$('quickResults').querySelectorAll('[data-upcoming-lesson]')].find(el=>el.dataset.upcomingLesson===lessonId);if(details)details.open=true;showToast(`Đã xóa đợt D${step} và đặt lại ${batch.length} thẻ.`);}catch(err){showToast(err.message);}
     return;
@@ -433,7 +436,7 @@ $('quickResults').addEventListener('click',e=>{
   if(b.dataset.quickAllBranch){startQuickQueue(quickCards(quickBranch),`Ôn toàn bộ nhánh ${quickBranch==='remember'?'Nhớ':'Không nhớ'}`);return;}
   if(b.dataset.quickLesson){
     const l=lessonById(b.dataset.quickLesson);if(!l)return;
-    if(session&&!session.committed&&session.temp.length&&!confirm('Bỏ các đánh giá chưa lưu của phiên hiện tại để chọn buổi khác?'))return;
+    if(session&&!session.committed&&session.temp.length&&!await ask('Bỏ các đánh giá chưa lưu của phiên hiện tại để chọn buổi khác?'))return;
     session=null;clearResume();selectedLessonId=l.id;renderLessons();
     $('reviewMode').value=quickBranch;$('reviewTitle').textContent=l.name;
     $('reviewArea').classList.add('hidden');$('summary').classList.add('hidden');$('reviewEmpty').classList.remove('hidden');
@@ -455,7 +458,7 @@ $('motNext').onclick=()=>openMot(false);$('motMng').onclick=()=>{motEdit=null;op
 else{d.innerHTML='<div class="edit-wrap"><h2>Câu động lực của bạn</h2><div class="mot-list">'+(L.map(m=>'<div class="mot-item"><span>'+fx(m.text)+'</span><span class="row"><button data-me="'+m.id+'">Sửa</button><button class="danger" data-md="'+m.id+'">Xóa</button></span></div>').join('')||'<p class="muted">Chưa có câu nào.</p>')+'</div><label for="motText">'+(motEdit?'Sửa câu này':'Thêm câu mới')+'</label><textarea id="motText" rows="3" placeholder="Ví dụ: Cố lên, sắp xong rồi!"></textarea><div class="row"><button class="primary" id="motSave">'+(motEdit?'Lưu thay đổi':'Thêm câu')+'</button>'+(motEdit?'<button id="motCancel">Hủy sửa</button>':'')+'<button id="motBack">Quay lại</button></div></div>';
 if(motEdit){const m=L.find(x=>x.id===motEdit);$('motText').value=m?m.text:'';}
 d.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{motEdit=b.dataset.me;openMot(true);$('motText').focus();});
-d.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{const m=L.find(x=>x.id===b.dataset.md);if(m&&confirm('Xóa câu động lực này?\n\n'+m.text)){if(motSave(L.filter(x=>x.id!==m.id),'Đã xóa câu động lực.')){motEdit=null;openMot(true);}}});
+d.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{const m=L.find(x=>x.id===b.dataset.md);if(m&&await ask('Xóa câu động lực này?\n\n'+m.text)){if(motSave(L.filter(x=>x.id!==m.id),'Đã xóa câu động lực.')){motEdit=null;openMot(true);}}});
 $('motSave').onclick=()=>{const t=$('motText').value.trim();if(!t){showToast('Hãy nhập nội dung câu động lực.');return;}const ok=motEdit?motSave(L.map(x=>x.id===motEdit?{...x,text:t}:x),'Đã lưu câu động lực.'):motSave([...L,{id:uid('mot'),text:t}],'Đã thêm câu động lực.');if(ok){motEdit=null;openMot(true);}};
 if($('motCancel'))$('motCancel').onclick=()=>{motEdit=null;openMot(true);};$('motBack').onclick=()=>openMot(false);}
 if(!d.open)d.showModal();}
@@ -684,7 +687,7 @@ $('theme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('thRand').onclick=()=>{const k=Object.keys(allT());UP.theme=pick(k);UP.mascot=pick(MASC);UP.on.fall=UP.on.objs=UP.on.mascot=1;chg();};
 $('thReset').onclick=()=>{const c=UP.custom,j=UP.jump,td=UP.today;UP={...UDEF(),custom:c,jump:j,today:td};chg();};
 $('thSave').onclick=()=>{const n=$('thName').value.trim(),m=gr($('thM').value)[0],o=gr($('thO').value),f=gr($('thF').value);if(!n||!m||!o.length||!f.length){showToast('Hãy nhập đủ tên, 1 linh vật, ít nhất 1 vật thể và 1 hạt rơi.');return;}const id=UP.custom[UP.theme]&&UP.custom[UP.theme].n===n?UP.theme:'c_'+Date.now();UP.custom[id]={n,m,o,f};UP.theme=id;UP.mascot='';chg();showToast('Đã lưu bối cảnh.');};
-$('thDel').onclick=()=>{if(!UP.custom[UP.theme]){showToast('Chỉ xóa được bối cảnh do bạn tự tạo.');return;}if(!confirm('Xóa bối cảnh "'+UP.custom[UP.theme].n+'"?'))return;delete UP.custom[UP.theme];UP.theme='ong';chg();showToast('Đã xóa bối cảnh.');};
+$('thDel').onclick=async()=>{if(!UP.custom[UP.theme]){showToast('Chỉ xóa được bối cảnh do bạn tự tạo.');return;}if(!await ask('Xóa bối cảnh "'+UP.custom[UP.theme].n+'"?'))return;delete UP.custom[UP.theme];UP.theme='ong';chg();showToast('Đã xóa bối cảnh.');};
 buildWorld();
 data=load();selectedLessonId=sortedLessons()[0]?.id||null;$('d0Date').value=data.settings.d0||localDateStr(now());renderAll();backupNag();resumeBanner();
 
@@ -722,6 +725,7 @@ async function pull(){const rows=[];let seq=st.seq;for(;;){const p=await call('/
 async function push(){const now_=items(data),out=[];
  now_.forEach((v,k)=>{const x=hash(v);if(x!==st.h[k])out.push([k,x,{app:APP,id:k,data:v,deleted:false,device:st.dev}]);});
  Object.keys(st.h).forEach(k=>{if(!now_.has(k))out.push([k,null,{app:APP,id:k,data:null,deleted:true,device:st.dev}]);});
+ const del=out.filter(x=>x[1]===null).length;if(del>100&&del>Object.keys(st.h).length*.3)throw new Error('Dữ liệu trên máy thiếu nhiều bất thường nên chưa gửi lệnh xóa');
  for(let i=0;i<out.length;i+=200){const part=out.slice(i,i+200);
   await call('/rest/v1/fo_items?on_conflict=user_id,app,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(part.map(x=>x[2]))});
   part.forEach(([k,x])=>{if(x)st.h[k]=x;else delete st.h[k];});write(SK,st);}
@@ -770,7 +774,7 @@ let pos='mid';try{const p=FOStore.getItem(PK)||localStorage.getItem(PK);if(ORDER
 const setPos=p=>{pos=p;area.dataset.pos=p;try{localStorage.setItem(PK,p);}catch(e){}fit();};
 const fit=()=>requestAnimationFrame(()=>{card.style.touchAction=card.scrollHeight>card.clientHeight+2?'pan-y':'none';});
 move.onclick=()=>setPos(ORDER[(ORDER.indexOf(pos)+1)%3]);
-$('endNoSave').onclick=()=>{if(session&&session.temp.length&&!confirm('Kết thúc và BỎ '+session.temp.length+' đánh giá vừa làm?'))return;noSaveNow();};
+$('endNoSave').onclick=async()=>{if(session&&session.temp.length&&!await ask('Kết thúc và BỎ '+session.temp.length+' đánh giá vừa làm?'))return;noSaveNow();};
 new MutationObserver(()=>{card.scrollTop=0;fit();}).observe(card,{childList:true});
 card.addEventListener('load',fit,true);addEventListener('resize',fit);
 let was=false;new MutationObserver(()=>{const on=!area.classList.contains('hidden');if(on===was)return;was=on;document.body.classList.toggle('reviewing',on);if(on)fit();else if(!$('summary').classList.contains('hidden'))requestAnimationFrame(()=>$('summary').scrollIntoView({block:'start'}));}).observe(area,{attributes:true,attributeFilter:['class']});
